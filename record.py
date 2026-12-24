@@ -43,35 +43,52 @@ def odd(text, secs):                                  # too short or too long fo
     n = len(text); return secs < 0.12 + n * 0.03 or secs > 1.6 + n * 0.14
 
 def record(k, out):
-    import numpy as np
+    """Each recording is heard again by a speech recogniser (Whisper): when what it hears is far from the text, the text is
+    said again a little differently and the best try is kept; what stays doubtful goes to the report."""
+    import numpy as np, re
     from concurrent.futures import ThreadPoolExecutor
+    from difflib import SequenceMatcher
     from kokoro import KPipeline
+    from faster_whisper import WhisperModel
+    from scipy.signal import resample_poly
     out = Path(out); out.mkdir(parents=True, exist_ok=True); todo = shard_of(k); pipes = {}; t0 = time.time(); total = 0.0; report = []
+    asr = WhisperModel('base.en', device='cpu', compute_type='int8', cpu_threads=4)
+    pipe = lambda v: pipes.setdefault(v[0], None) or pipes.__setitem__(v[0], KPipeline(lang_code=v[0], repo_id='hexgrad/Kokoro-82M')) or pipes[v[0]]
     def say(text, voice, speed):
-        if voice[0] not in pipes: pipes[voice[0]] = KPipeline(lang_code=voice[0], repo_id='hexgrad/Kokoro-82M')
-        parts = [r.audio.detach().cpu().numpy() for r in pipes[voice[0]](spoken(text), voice=voice, speed=speed) if r.audio is not None]
+        parts = [r.audio.detach().cpu().numpy() for r in pipe(voice)(text, voice=voice, speed=speed) if r.audio is not None]
         return tidy(np.concatenate(parts)) if parts else None
+    plain = lambda t: re.sub(r"[^a-z0-9' ]+", ' ', t.lower().replace('’', "'")).split()
+    def sounds(t, voice): return re.sub(r'[^a-zA-Z\u0250-\u02af\u03b8\u00e6\u00f0\u014b]', '', pipe(voice).g2p(t)[0] or '')
+    def heard(text, wav, voice):                      # 1 = the same words, or words that sound the same (son / sun)
+        seg, _ = asr.transcribe(np.pad(resample_poly(wav, 2, 3).astype('float32'), 4000), language='en', beam_size=1, without_timestamps=True, condition_on_previous_text=False)
+        h = ' '.join(x.text.strip() for x in seg)
+        if plain(h) == plain(text): return 1.0, h
+        return SequenceMatcher(None, sounds(text, voice), sounds(h, voice), autojunk=False).ratio() if h else 0.0, h
     with ThreadPoolExecutor(2) as ex:
-        jobs = []
+        jobs = []; again = 0
         for i, (name, who, text) in enumerate(todo, 1):
-            voice = ASK['female'] if who == 'f' else ASK['male']; wav = None
-            for speed in (ASK['speed'], ASK['speed'] * 0.9, ASK['speed'] * 1.05):      # an odd length: try again a little differently
-                w = say(text, voice, speed)
-                if w is not None: wav = w
-                if w is not None and not odd(text, len(w) / 24000): break
-            if wav is None: report.append(f'NO SOUND\t{name}\t{text}'); continue
-            s = len(wav) / 24000; total += s
-            if odd(text, s): report.append(f'{s:.2f} s\t{name}\t{text}')
+            voice = ASK['female'] if who == 'f' else ASK['male']; sp = ASK['speed']; best = None
+            for n, (t, v) in enumerate([(spoken(text), sp), (spoken(text), sp * 0.88), (text, sp), (spoken(text), sp * 1.08)]):
+                wav = say(t, voice, v)
+                if wav is None: continue
+                secs = len(wav) / 24000; score, h = heard(text, wav, voice)
+                if odd(text, secs): score -= 0.3
+                if best is None or score > best[0] + 0.02: best = (score, wav, h, secs)
+                if best[0] >= 0.86: break
+                if n == 0: again += 1
+            if best is None: report.append(f'NO SOUND\t{name}\t{text}'); continue
+            score, wav, h, secs = best; total += secs
+            if score < 0.8: report.append(f'{score:.2f}\t{secs:.1f} s\t{name}\t{text}\t=> {h}')
             jobs.append(ex.submit(opus, wav, out / name))
-            if i % 100 == 0 or i == len(todo): print(f'{i}/{len(todo)}: {total / 60:.0f} min of speech in {(time.time() - t0) / 60:.0f} min', flush=True)
+            if i % 100 == 0 or i == len(todo): print(f'{i}/{len(todo)}: {total / 60:.0f} min of speech in {(time.time() - t0) / 60:.0f} min, {again} said again, {len(report)} doubtful', flush=True)
         for j in jobs: j.result()
-    (out / f'report-{k}.txt').write_text('\n'.join(report), encoding='utf-8')
+    (out / f'report-{k}.txt').write_text('\n'.join(sorted(report)), encoding='utf-8')
 
 def pack(shards, site):
     lv, v = ASK['level'], ASK['version']; site = Path(site); need = rows()
     files = {p.name: p for p in Path(shards).rglob('*.opus')}; miss = [r for r in need if r[0] not in files]
     report = [l for p in Path(shards).rglob('report-*.txt') for l in p.read_text(encoding='utf-8').split('\n') if l]
-    print(f'{len(need)} recordings asked, {len(miss)} missing, {len(report)} of an odd length'); print('\n'.join(report[:60]))
+    print(f'{len(need)} recordings asked, {len(miss)} missing, {len(report)} doubtful'); print('\n'.join(sorted(report)[:400]))
     if len(miss) > len(need) * 0.002: sys.exit('too many recordings are missing')
     if not ASK.get('limit'):                          # a trial (limit > 0) only makes samples
         d = site / f'L{lv}'; d.mkdir(parents=True, exist_ok=True)
