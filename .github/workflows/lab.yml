@@ -2,9 +2,8 @@ name: lab
 on: { push: { branches: [lab] } }
 permissions: { contents: write }
 jobs:
-  check:
+  samples:
     runs-on: ubuntu-latest
-    strategy: { fail-fast: false, matrix: { k: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -12,19 +11,9 @@ jobs:
       - run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq espeak-ng ffmpeg > /dev/null
           pip install -q torch==2.7.1 --index-url https://download.pytorch.org/whl/cpu
-          pip install -q "kokoro>=0.9" "transformers<5" faster-whisper scipy soundfile numpy phonemizer
-          git fetch --depth 1 origin gh-pages && git worktree add site FETCH_HEAD
-      - run: python redo.py ${{ matrix.k }} 13 out make
-      - uses: actions/upload-artifact@v4
-        with: { name: 'takes-${{ matrix.k }}', if-no-files-found: ignore, path: out, retention-days: 3 }
-  gather:
-    needs: check
-    if: always()
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/download-artifact@v4
-        with: { path: takes, pattern: 'takes-*', merge-multiple: true }
+          pip install -q "kokoro>=0.9" "transformers<5" scipy soundfile numpy
+      - run: mkdir out; for i in 1 2 3; do python samples.py out && break; sleep 10; done
       - run: |
-          cd takes && git init -q -b lab-am_michael && git add -A
-          git -c user.name=voices -c user.email=voices@users.noreply.github.com commit -q -m "takes"
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" lab-am_michael
+          cd out && git init -q -b lab-af_heart && git add -A
+          git -c user.name=voices -c user.email=voices@users.noreply.github.com commit -q -m "samples of the men's voices"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" lab-af_heart
