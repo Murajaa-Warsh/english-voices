@@ -47,7 +47,7 @@ if K == 0:                                            # known good recordings: w
     back = {t: c for c, v in G.items() for t in v.split()}; rng = np.random.RandomState(3); names = [n for n in ALL if n in NOW and re.fullmatch(r'[a-z]{3,8}', ALL[n][1])]
     fits = []
     for n in rng.permutation(names)[:60]:
-        ph = phonemize(ALL[n][1], language='en-us', backend='espeak', strip=True, separator=Separator(phone=' ', word=' ')).split()
+        ph = phonemize(ALL[n][1], language='en-us', backend='espeak', strip=True, separator=Separator(phone=' ', word='')).split()
         if any(p not in back for p in ph): continue
         j = judge(pcm(published(n)), [' '.join(back[p] for p in ph)], []); fits.append(j['fit']); print('CONTROL', f"{j['fit']:.2f}", ALL[n][1], ' '.join(ph), '|', j['hears'], flush=True)
     print('CONTROL fits', np.round(np.percentile(fits, [5, 10, 25, 50, 75]), 2), flush=True)

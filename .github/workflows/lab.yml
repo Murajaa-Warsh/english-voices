@@ -4,7 +4,7 @@ permissions: { contents: write }
 jobs:
   check:
     runs-on: ubuntu-latest
-    strategy: { fail-fast: false, matrix: { k: [0, 1, 2, 3, 4, 5, 6, 7] } }
+    strategy: { fail-fast: false, matrix: { k: [0] } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -25,6 +25,6 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { path: takes, pattern: 'takes-*', merge-multiple: true }
       - run: |
-          cd takes && git init -q -b lab-af_heart && git add -A
+          cd takes && git init -q -b lab-am_michael && git add -A
           git -c user.name=voices -c user.email=voices@users.noreply.github.com commit -q -m "takes"
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" lab-af_heart
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" lab-am_michael
