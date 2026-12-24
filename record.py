@@ -90,7 +90,7 @@ def pack(shards, site):
         j['packs'][str(lv)] = {'v': v, 'n': len(need) - len(miss), 'bytes': sum(b for _, b in parts), 'parts': parts}
         print(f"level {lv}: {len(parts)} parts, {sum(b for _, b in parts) / 1048576:.0f} MB")
         idx.write_text(json.dumps(j, separators=(',', ':'))); (site / f'L{lv}' / 'report.txt').write_text('\n'.join(report), encoding='utf-8')
-    s = site / 'samples'; s.mkdir(exist_ok=True); html = []
+    s = site / 'samples'; s.mkdir(parents=True, exist_ok=True); html = []
     for old in s.glob(f'L{lv}-*'): old.unlink()
     pick = [r for w in 'fm' for r in ([x for x in need if x[1] == w and len(x[2]) < 9][:3] + [x for x in need if x[1] == w and 35 < len(x[2]) < 90][:4]) if r[0] in files]
     for i, (name, who, text) in enumerate(pick):
