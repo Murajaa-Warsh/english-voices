@@ -1,1 +1,1 @@
-{"level": 0, "version": 2, "shards": 19, "female": "af_heart", "male": "am_michael", "speed": 0.95, "bitrate": "20k", "limit": 0}
+{"level": 0, "version": 3, "patch": true, "shards": 2, "female": "af_heart", "male": "am_michael", "speed": 0.95, "bitrate": "20k", "limit": 60}
