@@ -44,11 +44,11 @@ def cut(x, toks, n):                                  # the sound from the silen
     words = [t for t in toks if re.search('[A-Za-z0-9]', t[0])]
     if len(words) <= n or words[n][1] is None: return None
     e = np.array([np.sqrt((x[i:i + 240] ** 2).mean()) for i in range(0, len(x) - 240, 240)]); quiet = e < 0.01 * e.max()
-    i = int(words[n][1] * 100); best = None; run = 0
+    i = int(words[n][1] * 100); best = None; run = most = 0       # the longest silence there (the p of "spicy" is a short one)
     for k in range(max(0, i - 60), min(len(quiet), i + 25)):
         if quiet[k]: run += 1
         else:
-            if run >= 6: best = k
+            if run >= 6 and run > most: best = k; most = run
             run = 0
     return None if best is None else x[(best - 5) * 240:]
 
@@ -108,12 +108,12 @@ def record(k, out):
         elif word and re.search(r"[ptkf]e?s$|t's$", last) and m.endswith(last):        # the s after p, t, k is often lost at the end: said longer
             forms.append(m[:len(m) - len(last)] + f"[{last}](/{re.sub('[.!?]', '', pipe.g2p(last)[0])}s/).")
         plan = [(f, l, None, sp * q) for q in (1, 0.93, 0.86) for f in forms for l in (l1, l2, l3, l4)]
-        plan += [(f, l, t, sp * 0.93) for f in forms for l in (l1, l3) for t in (('Again, please.', 2), ('Is it clear?', 3))] if len(text) < 60 else [(m, None, None, sp * q) for q in (1, 0.93, 0.86)]
+        plan += [(f, l, t, sp * 0.93) for f in forms for l in (l1, l3) for t in (('Again, please.', 2), ('Is it clear?', 3)) if len(text) < 60]; plan += [(f, None, None, sp * q) for f in forms for q in (1, 0.93, 0.86)]
         plan += [(f, l, None, sp * q) for q in (0.8, 1.06) for f in forms for l in (l1, l3)] if len(text) < 30 else []
         takes = []; done = None
         for n, (f, l, t, v) in enumerate(plan):
             if n == 1: again += 1
-            if len(text) > 120 and n > 9: break
+            if len(text) > 120 and n > 14: break
             wav = say(f, voice, v, l, t)
             if wav is None or not 0.15 < len(wav) / 24000 < 1.3 + 0.13 * len(text): continue
             opus(wav, out / 'try.opus'); b = (out / 'try.opus').read_bytes(); x = pcm(b); j = judge.look(x, text); j.update(b=b, x=x, how=f'{f[:30]}|{l and l[0].strip()}|{v:.2f}|{t and t[0]}', secs=len(wav) / 24000); takes.append(j)
