@@ -25,6 +25,25 @@ def spoken(text):                                     # a word alone is said bet
     t = text.strip()
     return t if t[-1:] in '.!?"…' else t + '.'
 
+# Kokoro often begins with a small "uh" (tennis: "a dennis"; in a trial, 74 words of 101 were heard rightly alone, 95 like
+# this): each text is said after a short sentence, and the recording starts after it, at the silence before the text.
+def leads(text):                                      # (what is said before, its number of words)
+    word = text.strip()[-1:] not in '.!?"…'
+    return [('The next word is: ', 4), ('Now, say this word. ', 4)] if word else [('Now, say this. ', 3), ('Listen to this sentence. ', 4)]
+
+def cut(x, toks, n):                                  # the sound from the silence before the word number n+1 of the tokens
+    import numpy as np, re
+    words = [t for t in toks if re.search('[A-Za-z0-9]', t[0])]
+    if len(words) <= n or words[n][1] is None: return None
+    e = np.array([np.sqrt((x[i:i + 240] ** 2).mean()) for i in range(0, len(x) - 240, 240)]); quiet = e < 0.01 * e.max()
+    i = int(words[n][1] * 100); best = None; run = 0
+    for k in range(max(0, i - 60), min(len(quiet), i + 25)):
+        if quiet[k]: run += 1
+        else:
+            if run >= 6: best = k
+            run = 0
+    return None if best is None else x[(best - 5) * 240:]
+
 def tidy(wav):                                        # cut the silence at both ends (60 ms stay), the same loudness for all
     import numpy as np
     w = np.asarray(wav, dtype='float32'); loud = np.abs(w) > 0.01 * max(1e-6, float(np.abs(w).max()))
@@ -54,26 +73,39 @@ def record(k, out):
     out = Path(out); out.mkdir(parents=True, exist_ok=True); todo = shard_of(k); pipes = {}; t0 = time.time(); total = 0.0; report = []
     asr = WhisperModel('base.en', device='cpu', compute_type='int8', cpu_threads=4)
     pipe = lambda v: pipes.setdefault(v[0], None) or pipes.__setitem__(v[0], KPipeline(lang_code=v[0], repo_id='hexgrad/Kokoro-82M')) or pipes[v[0]]
-    def say(text, voice, speed):
-        parts = [r.audio.detach().cpu().numpy() for r in pipe(voice)(text, voice=voice, speed=speed) if r.audio is not None]
-        return tidy(np.concatenate(parts)) if parts else None
+    def say(text, voice, speed, lead=None):
+        parts = []; toks = []; off = 0.0
+        for r in pipe(voice)((lead[0] if lead else '') + spoken(text), voice=voice, speed=speed):
+            if r.audio is None: continue
+            x = r.audio.detach().cpu().numpy()
+            for t in r.tokens or []: toks.append((t.text, None if t.start_ts is None else t.start_ts + off))
+            off += len(x) / 24000; parts.append(x)
+        if not parts: return None
+        x = np.concatenate(parts)
+        if lead: x = cut(x, toks, lead[1])
+        return None if x is None else tidy(x)
     plain = lambda t: re.sub(r"[^a-z0-9' ]+", ' ', t.lower().replace('’', "'")).split()
     def sounds(t, voice): return re.sub(r'[^a-zA-Z\u0250-\u02af\u03b8\u00e6\u00f0\u014b]', '', pipe(voice).g2p(t)[0] or '')
     def heard(text, wav, voice):                      # 1 = the same words, or words that sound the same (son / sun)
         seg, _ = asr.transcribe(np.pad(resample_poly(wav, 2, 3).astype('float32'), 4000), language='en', beam_size=1, without_timestamps=True, condition_on_previous_text=False)
         h = ' '.join(x.text.strip() for x in seg)
-        if plain(h) == plain(text): return 1.0, h
-        return SequenceMatcher(None, sounds(text, voice), sounds(h, voice), autojunk=False).ratio() if h else 0.0, h
+        a, b = plain(text), plain(h)
+        if a == b: return 1.0, h
+        if not b: return 0.0, h
+        r = SequenceMatcher(None, sounds(text, voice), sounds(h, voice), autojunk=False).ratio()
+        if a and a[0] != b[0] and sounds(a[0], voice) != sounds(b[0], voice): r -= 0.1      # another first word: cut badly?
+        return r, h
     with ThreadPoolExecutor(2) as ex:
         jobs = []; again = 0
         for i, (name, who, text) in enumerate(todo, 1):
             voice = ASK['female'] if who == 'f' else ASK['male']; sp = ASK['speed']; best = None
-            for n, (t, v) in enumerate([(spoken(text), sp), (spoken(text), sp * 0.88), (text, sp), (spoken(text), sp * 1.08)]):
-                wav = say(t, voice, v)
+            l1, l2 = leads(text)
+            for n, (l, v) in enumerate([(l1, sp), (l2, sp), (l1, sp * 0.9), (l2, sp * 1.05), (None, sp)]):
+                wav = say(text, voice, v, l)
                 if wav is None: continue
                 secs = len(wav) / 24000; score, h = heard(text, wav, voice)
                 if odd(text, secs): score -= 0.3
-                if best is None or score > best[0] + 0.02: best = (score, wav, h, secs)
+                if best is None or score > best[0] + (0.02 if l else 0.1): best = (score, wav, h, secs)
                 if best[0] >= 0.86: break
                 if n == 0: again += 1
             if best is None: report.append(f'NO SOUND\t{name}\t{text}'); continue
