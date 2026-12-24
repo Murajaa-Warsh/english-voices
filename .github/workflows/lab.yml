@@ -4,7 +4,7 @@ permissions: { contents: write }
 jobs:
   check:
     runs-on: ubuntu-latest
-    strategy: { fail-fast: false, matrix: { k: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18] } }
+    strategy: { fail-fast: false, matrix: { k: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -14,7 +14,7 @@ jobs:
           pip install -q torch==2.7.1 --index-url https://download.pytorch.org/whl/cpu
           pip install -q "kokoro>=0.9" "transformers<5" faster-whisper scipy soundfile numpy phonemizer
           git fetch --depth 1 origin gh-pages && git worktree add site FETCH_HEAD
-      - run: python scan3.py ${{ matrix.k }} 19 out full
+      - run: python redo.py ${{ matrix.k }} 13 out make
       - uses: actions/upload-artifact@v4
         with: { name: 'takes-${{ matrix.k }}', if-no-files-found: ignore, path: out, retention-days: 3 }
   gather:

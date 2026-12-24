@@ -95,7 +95,7 @@ def align(L, seq):                                    # for each sound: its best
     for t in range(T - 1, -1, -1):
         if s % 2:
             if E[t, s // 2] > best[s // 2]: best[s // 2] = E[t, s // 2]; fr[s // 2] = t
-        s -= B[t, s]
+        s -= int(B[t, s])
     return best, fr
 rows = sorted(((n, *r) for n, r in ALL.items() if n in NOW and (MODE != 'only' or n in ONLY)), key=lambda r: (len(r[2]), r[0]))[K::N]; t0 = time.time()
 for i, (n, who, text) in enumerate(rows):
