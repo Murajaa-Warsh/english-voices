@@ -1,9 +1,9 @@
-"""Short sentences of level 0 said by each man's voice, made as in the app, to choose one."""
+"""Short sentences of level 0 said by each woman's voice, made as in the app, to choose one."""
 import sys, subprocess, re, numpy as np
 from kokoro import KPipeline
 from record import tidy, cut, leads, SAY
-V = {1: 'am_fenrir', 2: 'am_puck', 3: 'am_eric', 4: 'am_onyx', 5: 'bm_george', 6: 'bm_fable'}
-T = ['Good morning!', 'How are you?', 'My name is Karim.', 'I live in Oran.', 'She likes tea.', 'Where is the bus station?', 'I need a new book.', 'We play soccer on Friday.', 'Thank you very much.', 'See you tomorrow!']
+V = {1: 'af_heart', 2: 'af_bella', 3: 'af_sarah', 4: 'af_kore', 5: 'af_aoede', 6: 'bf_emma'}
+T = ['Good morning!', 'How are you?', 'My name is Karim.', 'I live in Oran.', 'She likes tea.', 'Where is the bus station?', 'I need a new book.', 'We play soccer on Friday.', 'Thank you very much.', 'See you tomorrow!', "I work at a small café near the station. My sister likes tea, but she drinks juice in the evening. Listen, and repeat after me: book, bridge, sweets, weather."]
 P = {}
 for n, v in V.items():
     if v[0] not in P:
@@ -23,4 +23,4 @@ for n, v in V.items():
             if y is not None: break
         o += [tidy(y), np.zeros(19200, dtype='float32')]
     x = np.concatenate(o); print(n, v, round(len(x) / 24000, 1), 's', flush=True)
-    subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'f32le', '-ar', '24000', '-ac', '1', '-i', '-', '-c:a', 'libmp3lame', '-b:a', '96k', f'{sys.argv[1]}/short-{n}.mp3'], input=x.tobytes(), check=True)
+    subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'f32le', '-ar', '24000', '-ac', '1', '-i', '-', '-c:a', 'libmp3lame', '-b:a', '96k', f'{sys.argv[1]}/woman-{n}.mp3'], input=x.tobytes(), check=True)
