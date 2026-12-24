@@ -10,8 +10,7 @@ K, N, OUT = int(sys.argv[1]), int(sys.argv[2]), Path(sys.argv[3]); OUT.mkdir(par
 MODE = sys.argv[4]
 W = {l.split('\t')[0]: l.rstrip('\n').split('\t')[1:] for l in open('want.tsv', encoding='utf8') if l.strip()}
 ALL = {l.split('\t')[0]: l.split('\t')[1:] for l in lzma.decompress(open('lists/L0.xz', 'rb').read()).decode().split('\n') if l}
-site = json.loads(Path('site/voices.json').read_text())['packs']['0']; NOMODE = sys.argv[4]
-W = {}
+site = json.loads(Path('site/voices.json').read_text())['packs']['0']; NOW = {}
 for p, _ in site['parts']:
     z = zipfile.ZipFile('site/' + p)
     for n in z.namelist(): NOW[n] = (p, n)
