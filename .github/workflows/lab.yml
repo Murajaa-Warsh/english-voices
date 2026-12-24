@@ -1,0 +1,15 @@
+name: lab
+on: { push: { branches: [lab] } }
+permissions: { contents: read }
+jobs:
+  phon:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq espeak-ng > /dev/null
+          pip install -q torch==2.7.1 --index-url https://download.pytorch.org/whl/cpu
+          pip install -q "kokoro>=0.9" "transformers<5" numpy
+      - run: python phon.py
