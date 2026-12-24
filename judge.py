@@ -88,7 +88,7 @@ class Judge:
         seg, _ = self.asr.transcribe(np.pad(x, 4000).astype('float32'), language='en', beam_size=5 if len(text) < 25 else 2, without_timestamps=len(x) < 28 * 16000, condition_on_previous_text=False)
         h = ' '.join(s.text.strip() for s in seg)
         def plain(t):
-            t = t.lower().replace('’', "'"); t = re.sub(r'\$(\d+)', r'\1 dollars', t); t = re.sub(r'\b([ap])\.? ?m\b\.?', r' \1 m ', re.sub(r'(\d)([ap]\.?m)', r'\1 \2', t)); t = re.sub(r'(\d):(\d)', r'\1 \2', t)
+            t = t.lower().replace('’', "'").replace('é', 'e'); t = re.sub(r'\$(\d+)', r'\1 dollars', t); t = re.sub(r'\b([ap])\.? ?m\b\.?', r' \1 m ', re.sub(r'(\d)([ap]\.?m)', r'\1 \2', t)); t = re.sub(r'(\d):(\d)', r'\1 \2', t)
             return [w.strip("'") for w in re.sub(r"[^a-z0-9' ]+", ' ', t).split() if w.strip("'")]
         a, b = plain(text), plain(h); o = []
         for op, i, j, k, l in SequenceMatcher(None, a, b, autojunk=False).get_opcodes():

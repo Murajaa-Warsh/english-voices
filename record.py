@@ -14,14 +14,14 @@ HERE = Path(__file__).resolve().parent
 ASK = json.loads((HERE / 'ask.json').read_text())
 PART = 5_000_000                                      # about 5 MB for each part of a pack
 SAY = json.loads((HERE / 'say.json').read_text(encoding='utf-8'))   # words and texts that Kokoro says wrongly: how to say them
-AGAIN = set(json.loads((HERE / 'again.json').read_text()))              # what = again: only these recordings
+AGAIN = set(json.loads((HERE / 'again.json').read_text()))              # recordings to make again, with those of "what"
 
 def marked(text): return SAY['texts'].get(text, text)
 
 def rows(what=None):
     t = lzma.decompress((HERE / 'lists' / f"L{ASK['level']}.xz").read_bytes()).decode('utf-8')
     r = [l.split('\t') for l in t.split('\n') if l.strip()]
-    r = [x for x in r if {'all': True, 'm': x[1] == 'm', 'f': x[1] == 'f', 'again': x[0] in AGAIN}[what or ASK.get('what', 'all')]]
+    w = what or ASK.get('what', 'all'); r = [x for x in r if w == 'all' or x[1] == w or x[0] in AGAIN]      # what: all, m, f, or again (only the names of again.json)
     n = None if what else ASK.get('limit')                              # a trial takes texts from the whole list
     r = r[::max(1, len(r) // n)][:n] if n else r
     return sorted(r, key=lambda x: x[1])             # the woman's recordings, then the man's: a new voice changes only its parts

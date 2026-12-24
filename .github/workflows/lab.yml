@@ -2,9 +2,10 @@ name: lab
 on: { push: { branches: [lab] } }
 permissions: { contents: write }
 jobs:
-  trial:
+  record:
     runs-on: ubuntu-latest
-    strategy: { fail-fast: false, matrix: { cmd: ['oran.py', 'record.py record --shard 0 --out out'] } }
+    timeout-minutes: 350
+    strategy: { fail-fast: false, matrix: { k: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18] } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -14,4 +15,18 @@ jobs:
           pip install -q torch==2.7.1 --index-url https://download.pytorch.org/whl/cpu
           pip install -q "kokoro>=0.9" "transformers<5" faster-whisper scipy soundfile numpy
           for i in 1 2 3 4 5; do python -m spacy download en_core_web_sm > /dev/null && break; sleep 20; done
-      - run: python ${{ matrix.cmd }}
+      - run: python record.py record --shard ${{ matrix.k }} --out out
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: 'rec-${{ matrix.k }}', path: out, retention-days: 3, compression-level: 0 }
+  gather:
+    needs: record
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: takes, pattern: 'rec-*', merge-multiple: true }
+      - run: |
+          cd takes && rm -f try.opus && ls | wc -l && git init -q -b lab-am_michael && git add -A
+          git -c user.name=voices -c user.email=voices@users.noreply.github.com commit -q -m "recordings"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" lab-am_michael
