@@ -1,14 +1,26 @@
-"""The same short text said by each man's voice, to choose one."""
-import sys, subprocess, numpy as np
+"""Short sentences of level 0 said by each man's voice, made as in the app, to choose one."""
+import sys, subprocess, re, numpy as np
 from kokoro import KPipeline
-from record import tidy, SAY
-V = {1: 'am_fenrir', 2: 'am_puck', 3: 'am_eric', 4: 'am_liam', 5: 'am_onyx', 6: 'am_echo', 7: 'am_adam', 8: 'bm_george', 9: 'bm_fable', 0: 'am_michael'}
-T = "Good morning! My name is Karim. I live in Oran, and I work at a small café near the station. Do you want some coffee? My sister likes tea, but she drinks juice in the evening. Listen, and repeat after me: book, bridge, sweets, weather."
+from record import tidy, cut, leads, SAY
+V = {1: 'am_fenrir', 2: 'am_puck', 3: 'am_eric', 4: 'am_onyx', 5: 'bm_george', 6: 'bm_fable'}
+T = ['Good morning!', 'How are you?', 'My name is Karim.', 'I live in Oran.', 'She likes tea.', 'Where is the bus station?', 'I need a new book.', 'We play soccer on Friday.', 'Thank you very much.', 'See you tomorrow!']
 P = {}
 for n, v in V.items():
     if v[0] not in P:
         P[v[0]] = KPipeline(lang_code=v[0], repo_id='hexgrad/Kokoro-82M')
         for w, ph in SAY['words'].items(): P[v[0]].g2p.lexicon.golds[w] = ph
-    x = np.concatenate([r.audio.detach().cpu().numpy() for r in P[v[0]](T, voice=v, speed=0.95) if r.audio is not None]); x = tidy(x)
-    subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'f32le', '-ar', '24000', '-ac', '1', '-i', '-', '-c:a', 'libmp3lame', '-b:a', '96k', f'{sys.argv[1]}/voice-{n}-{v}.mp3'], input=x.tobytes(), check=True)
-    f = np.abs(np.fft.rfft(x)); q = np.fft.rfftfreq(len(x), 1 / 24000); print(n, v, round(len(x) / 24000, 1), 's', flush=True)
+    o = []
+    for t in T:
+        y = None
+        for lead, k in leads(t) + [('', 0)]:
+            parts = []; toks = []; off = 0.0
+            for r in P[v[0]](lead + t, voice=v, speed=0.95):
+                if r.audio is None: continue
+                x = r.audio.detach().cpu().numpy()
+                for q in r.tokens or []: toks.append((q.text, None if q.start_ts is None else q.start_ts + off))
+                off += len(x) / 24000; parts.append(x)
+            y = np.concatenate(parts); y = cut(y, toks, k) if lead else y
+            if y is not None: break
+        o += [tidy(y), np.zeros(19200, dtype='float32')]
+    x = np.concatenate(o); print(n, v, round(len(x) / 24000, 1), 's', flush=True)
+    subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'f32le', '-ar', '24000', '-ac', '1', '-i', '-', '-c:a', 'libmp3lame', '-b:a', '96k', f'{sys.argv[1]}/short-{n}.mp3'], input=x.tobytes(), check=True)
