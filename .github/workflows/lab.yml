@@ -4,7 +4,7 @@ permissions: { contents: write }
 jobs:
   check:
     runs-on: ubuntu-latest
-    strategy: { fail-fast: false, matrix: { k: [0] } }
+    strategy: { fail-fast: false, matrix: { k: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -14,9 +14,9 @@ jobs:
           pip install -q torch==2.7.1 --index-url https://download.pytorch.org/whl/cpu
           pip install -q "kokoro>=0.9" "transformers<5" faster-whisper scipy soundfile numpy phonemizer
           git fetch --depth 1 origin gh-pages && git worktree add site FETCH_HEAD
-      - run: python check.py ${{ matrix.k }} 8 out
+      - run: if [ ${{ matrix.k }} -lt 10 ]; then python check2.py ${{ matrix.k }} 10 out scan; else python check2.py $((${{ matrix.k }} - 10)) 6 out make; fi
       - uses: actions/upload-artifact@v4
-        with: { name: 'takes-${{ matrix.k }}', path: out, retention-days: 3 }
+        with: { name: 'takes-${{ matrix.k }}', if-no-files-found: ignore, path: out, retention-days: 3 }
   gather:
     needs: check
     if: always()
