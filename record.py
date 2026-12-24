@@ -11,10 +11,18 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ASK = json.loads((HERE / 'ask.json').read_text())
 PART = 5_000_000                                      # about 5 MB for each part of a pack
+SAY = json.loads((HERE / 'say.json').read_text(encoding='utf-8'))   # words and texts that Kokoro says wrongly: how to say them
+AGAIN = set(json.loads((HERE / 'again.json').read_text())) if ASK.get('patch') else set()
+
+def marked(text): return SAY['texts'].get(text, text)
+def touched(r):                                       # the recordings that a patch makes again
+    import re
+    return r[0] in AGAIN or r[2] in SAY['texts'] or re.search(r'\b(' + '|'.join(SAY['words']) + r')\b', r[2], re.I)
 
 def rows():
     t = lzma.decompress((HERE / 'lists' / f"L{ASK['level']}.xz").read_bytes()).decode('utf-8')
     r = [l.split('\t') for l in t.split('\n') if l.strip()]
+    if ASK.get('patch'): r = [x for x in r if touched(x)]
     n = ASK.get('limit')                              # a trial takes texts from the whole list
     return r[::max(1, len(r) // n)][:n] if n else r
 
@@ -71,11 +79,17 @@ def record(k, out):
     from faster_whisper import WhisperModel
     from scipy.signal import resample_poly
     out = Path(out); out.mkdir(parents=True, exist_ok=True); todo = shard_of(k); pipes = {}; t0 = time.time(); total = 0.0; report = []
-    asr = WhisperModel('base.en', device='cpu', compute_type='int8', cpu_threads=4)
-    pipe = lambda v: pipes.setdefault(v[0], None) or pipes.__setitem__(v[0], KPipeline(lang_code=v[0], repo_id='hexgrad/Kokoro-82M')) or pipes[v[0]]
+    asr = WhisperModel('small.en' if ASK.get('patch') else 'base.en', device='cpu', compute_type='int8', cpu_threads=4)
+    def pipe(v):
+        if v[0] not in pipes:
+            p = pipes[v[0]] = KPipeline(lang_code=v[0], repo_id='hexgrad/Kokoro-82M')
+            for w, ph in SAY['words'].items():
+                for x in (w, w.capitalize()): p.g2p.lexicon.golds[x] = ph
+            for t in ("Rami's sister and Karim read with Yasmine, Yacine and Rania.", 'Amina catches ninety. I read a lot. Huda is drawing.', *map(marked, list(SAY['texts'])[:4])): print(t, '=>', p.g2p(t)[0], flush=True)
+        return pipes[v[0]]
     def say(text, voice, speed, lead=None):
         parts = []; toks = []; off = 0.0
-        for r in pipe(voice)((lead[0] if lead else '') + spoken(text), voice=voice, speed=speed):
+        for r in pipe(voice)((lead[0] if lead else '') + spoken(marked(text)), voice=voice, speed=speed):
             if r.audio is None: continue
             x = r.audio.detach().cpu().numpy()
             for t in r.tokens or []: toks.append((t.text, None if t.start_ts is None else t.start_ts + off))
@@ -92,21 +106,22 @@ def record(k, out):
         a, b = plain(text), plain(h)
         if a == b: return 1.0, h
         if not b: return 0.0, h
-        r = SequenceMatcher(None, sounds(text, voice), sounds(h, voice), autojunk=False).ratio()
+        r = SequenceMatcher(None, sounds(marked(text), voice), sounds(h, voice), autojunk=False).ratio()
         if a and a[0] != b[0] and sounds(a[0], voice) != sounds(b[0], voice): r -= 0.1      # another first word: cut badly?
         return r, h
     with ThreadPoolExecutor(2) as ex:
         jobs = []; again = 0
         for i, (name, who, text) in enumerate(todo, 1):
             voice = ASK['female'] if who == 'f' else ASK['male']; sp = ASK['speed']; best = None
-            l1, l2 = leads(text)
-            for n, (l, v) in enumerate([(l1, sp), (l2, sp), (l1, sp * 0.9), (l2, sp * 1.05), (None, sp)]):
+            l1, l2 = leads(text); tries = [(l1, sp), (l2, sp), (l1, sp * 0.9), (l2, sp * 1.05), (None, sp)]
+            if name in AGAIN: tries = tries[:4] + [(l, sp * q) for q in (0.84, 0.95, 1.1) for l in (l1, l2, ('Listen. ', 1), ('Please repeat. ', 2))] + tries[4:]
+            for n, (l, v) in enumerate(tries):
                 wav = say(text, voice, v, l)
                 if wav is None: continue
                 secs = len(wav) / 24000; score, h = heard(text, wav, voice)
                 if odd(text, secs): score -= 0.3
                 if best is None or score > best[0] + (0.02 if l else 0.1): best = (score, wav, h, secs)
-                if best[0] >= 0.86: break
+                if best[0] >= (0.93 if name in AGAIN else 0.86): break
                 if n == 0: again += 1
             if best is None: report.append(f'NO SOUND\t{name}\t{text}'); continue
             score, wav, h, secs = best; total += secs
@@ -124,10 +139,12 @@ def pack(shards, site):
     if len(miss) > len(need) * 0.002: sys.exit('too many recordings are missing')
     if not ASK.get('limit'):                          # a trial (limit > 0) only makes samples
         d = site / f'L{lv}'; d.mkdir(parents=True, exist_ok=True)
-        for old in d.glob('*.zip'): old.unlink()
-        parts = []; buf = None; z = None
+        idx = site / 'voices.json'; j = json.loads(idx.read_text()) if idx.exists() else {'packs': {}}
+        parts = list(j['packs'][str(lv)]['parts']) if ASK.get('patch') else []; first = len(parts); buf = None; z = None
+        for old in d.glob('*.zip'):
+            if f'L{lv}/{old.name}' not in [p for p, _ in parts]: old.unlink()
         def close():
-            z.close(); name = f'L{lv}/v{v}-{len(parts) + 1:02d}.zip'; (site / name).write_bytes(buf.getvalue()); parts.append([name, len(buf.getvalue())])
+            z.close(); name = f'L{lv}/v{v}-{len(parts) - first + 1:02d}.zip'; (site / name).write_bytes(buf.getvalue()); parts.append([name, len(buf.getvalue())])
         for name, _, _ in need:                           # in the order of the list
             if name not in files: continue
             if z is None or buf.tell() > PART:
@@ -135,8 +152,8 @@ def pack(shards, site):
                 buf = io.BytesIO(); z = zipfile.ZipFile(buf, 'w', zipfile.ZIP_STORED)
             z.write(files[name], name)
         close()
-        idx = site / 'voices.json'; j = json.loads(idx.read_text()) if idx.exists() else {'packs': {}}
-        j['packs'][str(lv)] = {'v': v, 'n': len(need) - len(miss), 'bytes': sum(b for _, b in parts), 'parts': parts}
+        names = {n for p, _ in parts for n in zipfile.ZipFile(site / p).namelist()}
+        j['packs'][str(lv)] = {'v': v, 'n': len(names), 'bytes': sum(b for _, b in parts), 'parts': parts}
         print(f"level {lv}: {len(parts)} parts, {sum(b for _, b in parts) / 1048576:.0f} MB")
         idx.write_text(json.dumps(j, separators=(',', ':'))); (site / f'L{lv}' / 'report.txt').write_text('\n'.join(report), encoding='utf-8')
     s = site / 'samples'; s.mkdir(parents=True, exist_ok=True); html = []
