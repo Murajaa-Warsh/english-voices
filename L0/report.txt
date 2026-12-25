@@ -1,5 +1,121 @@
-Recordings of level 0 that three programs did not all hear as written (their sounds are right; the words run together as in natural speech):
-I learn to play tennis / hockey / soccer / basketball / volleyball / baseball. (heard: learned to)
-I learn science. (one heard: learned)
-We listen to music at the concert. (heard: listened to)
-"Look, Adam!" she says. (one heard: Look at him)
+-0.51	4tg4s8y09b-m.opus	"So when does he sleep?" asks Salma.	asks:4/4:s:-4.0		"So when does he sleep?" asks |Listen to this sentence.|0.88|None
+-0.52	ba9ym9gkqd-m.opus	"Is that allowed?" asks Sara.	asks:4/4:s:-3.6		"Is that allowed?" asks Sara.|Please repeat.|0.88|None
+-0.59	nmbfv8fpi5-m.opus	"What time do you get up?" asks Salma.	asks:4/4:s:-4.0		"What time do you get up?" ask|None|0.88|None
+-0.64	e8mhn57qrs-f.opus	"Is Oran far?" asks Sara.	asks:4/4:s:-4.2		"Is Oran far?" asks Sara.|Now, say this.|0.88|Again, please.
+-0.66	lsyxswomr-m.opus	My teammate Ali looks stressed.	looks:4/4:s:-4.6		My teammate Ali looks stressed|None|0.88|None
+-0.67	10eql36h33c-f.opus	"Can you show us?" asks Sami.	asks:4/4:s:-4.6		"Can you show us?" asks Sami.|Repeat after me:|0.88|Again, please.
+-0.68	1pmbfo4pddv-m.opus	"Why so many books?" asks Sami.	asks:4/4:s:-4.7		"Why so many books?" asks Sami|Listen to this sentence.|0.88|None
+-1.01	18t7cngbyys-f.opus	"Welcome, Karim!" Grandpa says.		karim>kareem	"Welcome, Karim!" Grandpa says|Listen to this sentence.|0.88|None
+-1.01	196620mcnbf-m.opus	At last, Karim goes to sleep.		karim>kareem	At last, Karim goes to sleep.|Now, say this.|0.82|None
+-1.01	1qn4bpxr1o3-m.opus	Karim gets a bowl of white ice cream.		karim>kareem	Karim gets a bowl of white ice|Listen to this sentence.|0.88|None
+-1.01	1vfwkk8asy5-m.opus	His name is Mr Karim.		karim>kareem	His name is Mr Karim.|Now, say this.|0.76|None
+-1.01	20mdvbcpkzs-f.opus	"How is the weather?" asks Karim.		karim>kareem	"How is the weather?" asks Kar|Now, say this.|0.82|None
+-1.01	29qjh3gdvja-f.opus	Mr Ben is still on the floor with Karim's shoe in his hand.		karim's>kareem's	Mr Ben is still on the floor w|Listen to this sentence.|0.82|None
+-1.01	29rfzhco7h7-m.opus	"That one looks like my boss!" says Karim.		karim>kareem	"That one looks like my boss!"|Listen to this sentence.|0.82|None
+-1.01	2bl53fuzcno-f.opus	"Eat, Karim!" Grandma says.		karim>kareem	"Eat, Karim!" Grandma says.|Listen to this sentence.|0.82|None
+-1.01	2c94cbspvp7-m.opus	"My friend Leo," says Karim.		karim>kareem	"My friend Leo," says Karim.|Repeat after me:|0.82|None
+-1.01	2ecfotyvu70-f.opus	Who is Karim?		karim>kareem	Who is Karim?|Repeat after me:|0.76|None
+-1.01	3amdcoepk8-f.opus	"Listen," says Karim.		karim>kareem	"Listen," says Karim.|Now, say this.|0.76|None
+-1.01	820un6c8sa-f.opus	On Friday, Karim walks to the bridge.		karim>kareem	On Friday, Karim walks to the |None|0.82|None
+-1.01	8kvkcmi3qa-f.opus	Mr Ben runs in with the box and Karim's shoe.		karim's>kareem's	Mr Ben runs in with the box an|Repeat after me:|0.82|None
+-1.01	nenrw7qz8c-f.opus	When does Karim walk to the bridge?		karim>kareem	When does Karim walk to the br|Please repeat.|0.95|None
+-1.01	tqf05d4vbi-f.opus	On Monday, Karim sees his grade.		karim>kareem	On Monday, Karim sees his grad|None|0.88|None
+-1.01	wgskqp3jgn-m.opus	The drivers help me put the flowers in the taxi.		help>helped	The drivers help me put the fl|Listen to this sentence.|0.95|None
+-1.01	x61k2gt8p2-f.opus	Karim is ten.		karim>kareem	Karim is ten.|None|0.82|None
+-1.01	y25jnddir2-f.opus	"No, I lost it," Karim says.		karim>kareem	"No, I lost it," Karim says.|None|0.82|None
+-1.02	11hge9dx7qf-m.opus	Who calls Karim on Friday?		karim>kareem	Who calls Karim on Friday?|None|0.88|None
+-1.02	139vqgbcvel-m.opus	On Friday, Karim gets a video call from his cousin Rami.		karim>kareem	On Friday, Karim gets a video |Repeat after me:|0.88|Is it clear?
+-1.02	15nuzwm5qud-m.opus	"Can you do that with my hat?" asks Karim.		karim>kareem	"Can you do that with my hat?"|Repeat after me:|0.88|None
+-1.02	18fykr2kqjz-m.opus	"Tonight in Oran," says Karim.		karim>kareem	"Tonight in Oran," says Karim.|Listen to this sentence.|0.82|None
+-1.02	1d23kr1ja77-m.opus	Why is Karim sad?		karim>kareem	Why is Karim sad?|None|0.88|None
+-1.02	1h1eea0oq5e-f.opus	In the morning, Karim opens the door.		karim>kareem	In the morning, Karim opens th|Listen to this sentence.|0.95|None
+-1.02	1hrkhc3kycx-m.opus	Karim smiles.		karim>kareem	Karim smiles.|Now, say this.|0.88|None
+-1.02	1jswtgaqwx1-m.opus	Karim takes off one shoe and looks inside.		karim>kareem	Karim takes off one shoe and l|Repeat after me:|0.82|None
+-1.02	1m2jhv00rn5-m.opus	"This is the best day," Karim says.		karim>kareem	"This is the best day," Karim |Listen to this sentence.|0.82|None
+-1.02	1mdc4q0nmu5-m.opus	This year, my classmate Karim and I have a project.		karim>kareem	This year, my classmate Karim |Please repeat.|0.95|None
+-1.02	1p5rqe37zxl-m.opus	"Yes," says Karim.		karim>kareem	"Yes," says Karim.|Listen to this sentence.|0.88|None
+-1.02	1qdpmq12rvs-f.opus	The train is fast, and Karim looks out of the window.		karim>kareem	The train is fast, and Karim l|Please repeat.|0.82|None
+-1.02	1uh412nko8m-f.opus	Karim makes five sounds.		karim>kareem	Karim makes five sounds.|Listen to this sentence.|0.82|None
+-1.02	1ukzxnkj9tr-m.opus	"No," says Mr Karim with a big smile. "They did not sleep well all week, and now look at them!"		karim>kareem	"No," says Mr Karim with a big|None|0.95|None
+-1.02	1wk77kj527o-f.opus	Karim and Leo study together for the next English quiz.		karim>kareem	Karim and Leo study together f|Repeat after me:|0.82|None
+-1.02	1wni1j5xws7-m.opus	"Can you help me with my English?" asks Karim.		karim>kareem	"Can you help me with my Engli|Repeat after me:|0.82|None
+-1.02	20pxsx158ur-m.opus	Karim is sad.		karim>kareem	Karim is sad.|Listen to this sentence.|0.82|None
+-1.02	232nu73lssd-m.opus	His teammate Karim sends a message.		karim>kareem	His teammate Karim sends a mes|Repeat after me:|0.95|None
+-1.02	26bploa847e-f.opus	When will Karim go to Grandma's house?		karim>kareem	When will Karim go to Grandma'|None|0.82|None
+-1.02	27z4lgqha4n-m.opus	Karim tells her, and she writes it in her notebook.		karim>kareem	Karim tells her, and she write|Listen to this sentence.|0.88|None
+-1.02	2932omo81q7-m.opus	Why is Karim's grade better?		karim's>kareem's	Why is Karim's grade better?|Repeat after me:|0.88|None
+-1.02	2c1woocj5ii-f.opus	What does Leo give to Karim?		karim>kareem	What does Leo give to Karim?|Listen to this sentence.|0.82|None
+-1.02	2cb20qv42o1-m.opus	They all walk to the tent together.		walk>walked	They all walk to the tent toge|Please repeat.|0.88|None
+-1.02	2eqwfq65jaw-f.opus	Why does Mr Karim not come to the school concert?		karim>kareem	Why does Mr Karim not come to |None|0.82|None
+-1.02	48m1zx9td8-f.opus	How many sounds does Karim make first?		karim>kareem	How many sounds does Karim mak|Repeat after me:|0.82|None
+-1.02	51kpg80o13-m.opus	Maya gives Karim his glove.		karim>kareem	Maya gives Karim his glove.|Listen to this sentence.|0.82|None
+-1.02	6ctz6dt82q-f.opus	Leo smiles and gives Karim his eraser.		karim>kareem	Leo smiles and gives Karim his|Listen to this sentence.|0.88|None
+-1.02	c8mpiyap97-m.opus	Karim gives me a large paper bag.		karim>kareem	Karim gives me a large paper b|Listen to this sentence.|0.88|None
+-1.02	di3ti8nwb-m.opus	That night, Karim cannot sleep.		karim>kareem	That night, Karim cannot sleep|Listen to this sentence.|0.88|None
+-1.02	ex7reb3awq-f.opus	"How were the questions?" he asks.		were>are	"How were the questions?" he a|Repeat after me:|0.88|Is it clear?
+-1.02	h3fsokow7o-f.opus	I type the wrong password.		type>typed	I type the wrong password.|Repeat after me:|0.76|None
+-1.02	hsmzkbx4l5-m.opus	"How late?" asks Karim.		karim>kareem	"How late?" asks Karim.|Listen to this sentence.|0.88|None
+-1.02	m6avlnadt0-f.opus	Karim looks at the river and says, "That's OK, children.		karim>kareem	Karim looks at the river and s|Now, say this.|0.82|None
+-1.02	oyxb4yuzpx-m.opus	After school, he plays football with Karim in the park.		karim>kareem	After school, he plays footbal|Please repeat.|0.82|None
+-1.02	ozldpr1xkm-f.opus	"You have one now," says Karim.		karim>kareem	"You have one now," says Karim|Listen to this sentence.|0.82|None
+-1.02	sdq7zi6qct-m.opus	It is Mr Karim, and he is coming home.		karim>kareem	It is Mr Karim, and he is comi|None|0.82|None
+-1.02	u8v08190wf-m.opus	Karim looks confused.		karim>kareem	Karim looks confused.|Repeat after me:|0.95|None
+-1.02	zcsjng7ol4-f.opus	"Sun, of course!" says Karim.		karim>kareem	"Sun, of course!" says Karim.|Now, say this.|1.01|None
+-1.03	111pniysufk-f.opus	What is Mr Karim's job?		karim's>kareem's	What is Mr Karim's job?|Repeat after me:|0.95|None
+-1.03	13rzrhi20bj-m.opus	On Saturday, Nadia and Grandpa walk to the big bridge.		walk>walked	On Saturday, Nadia and Grandpa|Repeat after me:|0.95|None
+-1.03	15x7psd9l59-m.opus	Sara and Omar walk to school together.		walk>walked	Sara and Omar walk to school t|Now, say this.|0.88|Is it clear?
+-1.03	17orjmw7ggm-f.opus	"Look at the snow, Karim!" Rami says.		karim>kareem	"Look at the snow, Karim!" Ram|Now, say this.|0.88|None
+-1.03	1e5id7ewq9t-m.opus	This time, Karim gets twelve out of twenty.		karim>kareem	This time, Karim gets twelve o|Repeat after me:|0.88|None
+-1.03	1hfg3izd19b-m.opus	What does Salma take to Mr Karim?		karim>kareem	What does Salma take to Mr Kar|Listen to this sentence.|0.88|None
+-1.03	1jt2ffbjwaf-m.opus	At first, Karim cannot say a word.		karim>kareem	At first, Karim cannot say a w|Listen to this sentence.|0.88|None
+-1.03	1n9xckrl8s3-m.opus	"One more photo, please!" says Karim.		karim>kareem	"One more photo, please!" says|Now, say this.|0.95|None
+-1.03	1vi6w1y6ea5-m.opus	"Omar! Are you OK now?" asks his best friend, Karim.		karim>kareem	"Omar! Are you OK now?" asks h|Repeat after me:|0.88|None
+-1.03	1xav1vc3kxk-f.opus	Where do Karim and Leo study after school?		karim>kareem	Where do Karim and Leo study a|Repeat after me:|0.82|None
+-1.03	20lybcw03vx-m.opus	What is Karim's grade on Monday?		karim's>kareem's	What is Karim's grade on Monda|Listen to this sentence.|0.82|None
+-1.03	215716121e1-m.opus	Karim can only find one glove.		karim>kareem	Karim can only find one glove.|Listen to this sentence.|0.88|None
+-1.03	22he3kdd9np-m.opus	Karim wants to say it too.		karim>kareem	Karim wants to say it too.|Listen to this sentence.|0.88|None
+-1.03	26xmbg16woo-f.opus	At lunch, Karim opens his bag and takes out a sandwich.		karim>kareem	At lunch, Karim opens his bag |Listen to this sentence.|0.88|None
+-1.03	27rbbqxiygk-f.opus	Who sends Huda the gift?		huda>who to	Who sends Huda the gift?|Now, say this.|1.01|None
+-1.03	29mkhwtrag7-m.opus	Where is Karim's other glove when he looks for it?		karim's>kareem's	Where is Karim's other glove w|Listen to this sentence.|0.82|None
+-1.03	2c5acjq2nsv-m.opus	It is winter, and Karim is at home in Oran.		karim>kareem	It is winter, and Karim is at |Please repeat.|0.82|None
+-1.03	3phhotht9l-m.opus	On Saturday morning, Karim puts his jacket, hat, and gloves in his bag.		karim>kareem	On Saturday morning, Karim put|Listen to this sentence.|0.82|None
+-1.03	6d7dv90bd-m.opus	"That's Karim.		karim>kareem	"That's Karim.|Repeat after me:|0.76|None
+-1.03	krct765u15-m.opus	The next day, Karim and Leo have lunch together.		karim>kareem	The next day, Karim and Leo ha|Listen to this sentence.|0.82|None
+-1.03	rlajr5ut7r-m.opus	That night, many people watch the video and share it.		watch>watched	That night, many people watch |Now, say this.|0.82|None
+-1.04	13a1nf7274k-f.opus	"Really?" asks Karim.		karim>kareem	"Really?" asks Karim.|None|0.82|None
+-1.04	13xpfnoittv-m.opus	At Grandma's house, there is a bowl of soup for Karim.		karim>kareem	At Grandma's house, there is a|Now, say this.|0.88|Again, please.
+-1.04	1vvka4dbjjq-f.opus	Karim sits next to Grandpa and looks at the mountain.		karim>kareem	Karim sits next to Grandpa and|Repeat after me:|0.82|None
+-1.04	1xj65iouxbe-f.opus	What does Karim help Leo with?		karim>kareem	What does Karim help Leo with?|None|0.88|None
+-1.04	215s7expaxb-m.opus	What does Karim tell Hamza?		karim>kareem	What does Karim tell Hamza?|Listen to this sentence.|0.82|None
+-1.04	262p0xl6x83-m.opus	Karim sits with Hamza and Nabil.		karim>kareem	Karim sits with Hamza and Nabi|None|0.95|None
+-1.04	2b54y8rfsmo-f.opus	Karim is eleven.		karim>kareem	Karim is eleven.|None|0.88|None
+-1.04	2cv9amgnvrz-m.opus	When does Mr Karim get up?		karim>kareem	When does Mr Karim get up?|None|0.82|None
+-1.04	g36hjac4uu-f.opus	Where does Mr Karim live?		karim>kareem	Where does Mr Karim live?|Repeat after me:|0.82|None
+-1.04	gcpq6f52wr-m.opus	Where was the band last month?		band>ban	Where was the band last month?|Repeat after me:|0.95|None
+-1.04	mv38egdukf-m.opus	On Tuesday morning, Karim sits next to Leo.		karim>kareem	On Tuesday morning, Karim sits|None|0.88|None
+-1.04	n0mtsvyvoe-f.opus	Rami sits next to Karim.		karim>kareem	Rami sits next to Karim.|Repeat after me:|0.88|Again, please.
+-1.04	nk07tbbxw1-m.opus	"Mom, can we go to Grandma's house?" Karim asks.		karim>kareem	"Mom, can we go to Grandma's h|Please repeat.|0.95|None
+-1.04	nxvryqfpru-f.opus	"Thank you," says Karim.		karim>kareem	"Thank you," says Karim.|Repeat after me:|0.76|None
+-1.04	zfglu38bl7-m.opus	What is in Karim's bag?		karim's>kareem's	What is in Karim's bag?|None|0.88|None
+-1.05	137hue3zw27-m.opus	What does Karim have for dinner?		karim>kareem	What does Karim have for dinne|Repeat after me:|0.95|None
+-1.05	1eor87lkswh-m.opus	"Close your eyes," says Karim.		karim>kareem	"Close your eyes," says Karim.|Listen to this sentence.|0.88|None
+-1.05	1vnftwgnu3u-f.opus	Grandma puts some rice and chicken in a bowl.		puts>put	Grandma puts some rice and chi|None|0.88|None
+-1.05	20av3j4dvhr-m.opus	"Don't worry," says Karim.		karim>kareem	"Don't worry," says Karim.|Repeat after me:|0.76|None
+-1.05	20z6etbqyin-m.opus	"Where is the snow?" Karim asks.		karim>kareem	"Where is the snow?" Karim ask|Please repeat.|0.82|None
+-1.05	6k6ph2fcrf-m.opus	"We have ten minutes before dessert," I tell Karim.		karim>kareem	"We have ten minutes before de|Repeat after me:|0.82|None
+-1.05	7dsjw08wuh-m.opus	Karim has his guitar.		karim>kareem	Karim has his guitar.|Now, say this.|0.82|None
+-1.05	la1jwmybcs-f.opus	Karim cuts two carrots.		karim>kareem	Karim cuts two carrots.|Repeat after me:|0.88|Is it clear?
+-1.05	psbv6tdgty-f.opus	"Karim and Nabil, best friends.		karim>kareem	"Karim and Nabil, best friends|None|0.82|None
+-1.06	1atmqax2o2m-f.opus	What does Omar ask Karim at lunch?		karim>kareem	What does Omar ask Karim at lu|Repeat after me:|0.88|Again, please.
+-1.06	1mrz94cmatx-m.opus	"Leo, please sit next to Karim," says Mrs Nadia.		karim>kareem	"Leo, please sit next to Karim|Listen to this sentence.|0.95|None
+-1.06	244m9tci0i2-f.opus	"Who are Karim and Nabil?" Sami asks.		karim>kareem	"Who are Karim and Nabil?" Sam|Listen to this sentence.|0.82|None
+-1.07	1hz3fq1e36d-m.opus	"Your rabbit is so cute!" says Karim.		karim>kareem	"Your rabbit is so cute!" says|Listen to this sentence.|0.82|None
+-1.07	2doxa8vkz7q-f.opus	The boy stops next to Karim.		karim>kareem	The boy stops next to Karim.|Repeat after me:|0.88|Is it clear?
+-1.07	on1zz0fyzi-f.opus	Where is Karim?		karim>kareem	Where is Karim?|Listen to this sentence.|0.82|None
+-1.07	qjcmlvgt9k-f.opus	Who joins the game after Karim and the boy?		karim>kareem	Who joins the game after Karim|Please repeat.|0.95|None
+-1.08	128hb5w3bdq-f.opus	Karim is very excited.		karim>kareem	Karim is very excited.|Listen to this sentence.|0.82|None
+-1.12	2evgd1a3e4g-f.opus	"I want to see the snow too!" Karim says.		karim>kareem	"I want to see the snow too!" |Listen to this sentence.|0.82|None
+-1.15	bxjuxzzhr1-m.opus	"And the ball and the doll?" asks Ryan.		and>in	"And the ball and the doll?" a|Listen to this sentence.|0.82|None
+-1.18	m8dxpcgcqj-m.opus	"Is it the flu?" asks Sara.	Sara:1/3:s:-8.0		"Is it the flu?" asks Sara.|Please repeat.|0.88|None
+-1.18	r3ch57q57h-m.opus	"How about dessert?" asks Sara.	Sara:1/3:s:-8.1		"How about dessert?" asks Sara|None|0.95|None
+-2.02	kd9zg2h7zr-m.opus	Rami throws snow at Karim, and Karim throws snow at Rami.		karim>kareem karim>kareem	Rami throws snow at Karim, and|Repeat after me:|0.88|Again, please.
