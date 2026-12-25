@@ -25,6 +25,7 @@ def rows(what=None):
     t = lzma.decompress((HERE / 'lists' / f"L{ASK['level']}.xz").read_bytes()).decode('utf-8')
     r = [l.split('\t') for l in t.split('\n') if l.strip()]
     w = what or ASK.get('what', 'all'); r = [x for x in r if w == 'all' or x[1] == w or x[0] in AGAIN]      # what: all, m, f, or again (only the names of again.json)
+    if ASK.get('alt') and not what: r = [x for x in r if x[1] == 'm']     # a second man: only his recordings
     n = None if what else ASK.get('limit')                              # a trial takes texts from the whole list
     r = r[::max(1, len(r) // n)][:n] if n else r
     return sorted(r, key=lambda x: x[1])             # the woman's recordings, then the man's: a new voice changes only its parts
@@ -148,12 +149,12 @@ def pack(shards, site):
     if old['v'] >= v: sys.exit('ask.json: the version must be newer than the published one')
     for part, _ in old['parts']:
         z = zipfile.ZipFile(site / part); now.update((n, z.read(n)) for n in z.namelist())
-    names = [r[0] for r in rows('all')]; change = [n for n in names if n in new and now.get(n) != new[n]]; few = old['parts'] and sum(len(new[n]) for n in change) < 0.2 * sum(b for _, b in old['parts'])
+    names = [r[0] for r in rows('all')]; change = [n for n in names if n in new and now.get(n) != new[n]]; few = old['parts'] and sum(len(new[n]) for n in change if n in now) < 0.2 * sum(b for _, b in old['parts'])
     parts = list(old['parts']) if few else []; first = len(parts); every = now | new; todo = change if few else [n for n in names if n in every]; who = {r[0]: r[1] for r in rows('all')}; buf = z = None; last = ''
     def close():
         z.close(); name = f'L{lv}/v{v}-{len(parts) - first + 1:02d}.zip'; (site / name).write_bytes(buf.getvalue()); parts.append([name, len(buf.getvalue())])
     for n in todo:
-        if z is None or buf.tell() > PART or (not few and who[n] != last):
+        if z is None or buf.tell() > PART or who[n] != last:
             if z is not None: close()
             buf = io.BytesIO(); z = zipfile.ZipFile(buf, 'w', zipfile.ZIP_STORED); last = who[n]
         z.writestr(zipfile.ZipInfo(n, (2026, 1, 1, 0, 0, 0)), every[n])
@@ -179,7 +180,7 @@ def second(j, idx, site, new, report):               # the pack of a second man'
     his = [x for x in old['parts'] if f'/{alt}-v' in x[0]]
     for part, _ in his:
         z = zipfile.ZipFile(site / part); now.update((n, z.read(n)) for n in z.namelist())
-    men = [r[0] for r in rows('all') if r[1] == 'm']; change = [n for n in men if n in new and now.get(n) != new[n]]; few = his and sum(len(new[n]) for n in change) < 0.2 * sum(b for _, b in his)
+    men = [r[0] for r in rows('all') if r[1] == 'm']; change = [n for n in men if n in new and now.get(n) != new[n]]; few = his and sum(len(new[n]) for n in change if n in now) < 0.2 * sum(b for _, b in his)
     every = now | new; todo = change if few else [n for n in men if n in every]; parts += his if few else []; buf = z = None; k = 0
     def close():
         nonlocal k
