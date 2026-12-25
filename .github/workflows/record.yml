@@ -47,11 +47,10 @@ jobs:
         with: { path: shards, pattern: 'shard-*' }
       - name: Pack
         run: |
-          git fetch --depth 1 origin gh-pages && git worktree add site FETCH_HEAD || mkdir -p site
-          rm -rf site/.git
+          git clone -q --depth 1 -b gh-pages "https://github.com/${{ github.repository }}" site || git init -q -b gh-pages site
           python3 record.py pack --shards shards --site site
-      - name: Publish on gh-pages, one commit without history (the files are large)
+      - name: Publish on gh-pages
         run: |
-          cd site && touch .nojekyll && git init -q -b gh-pages && git add -A
+          cd site && touch .nojekyll && git add -A
           git -c user.name=voices -c user.email=voices@users.noreply.github.com commit -q -m "voices"
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" gh-pages
+          git push "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" gh-pages

@@ -4,6 +4,9 @@
     python record.py record --shard 0 --out out       records one shard: out/<name>.opus
     python record.py pack --shards shards --site site puts the pack of the level in site/: L0/v1-01.zip..., voices.json, samples
 
+A second man's voice (ask.json: "alt": "m2", "what": "m"): its recordings go to L0/m2-v1-01.zip..., and voices.json gets
+{"alts":{"0":{"m2":{...}}}}, a pack with the same woman's recordings (the same files) and this man's: the learner chooses.
+
 fixed/L<level>/<name>.opus: takes chosen by hand after a closer check; they are always used in place of the others.
 
 lists/L<level>.xz: one line per recording, <name> <tab> f|m <tab> text (made by tools/voice_list.cjs --level N).
@@ -130,7 +133,7 @@ def record(k, out):
         if i % 25 == 0 or i == len(todo): print(f'{i}/{len(todo)} in {(time.time() - t0) / 60:.0f} min, {again} said again, {len(report)} not clean', flush=True)
     (out / 'try.opus').unlink(missing_ok=True); (out / f'report-{k}.txt').write_text('\n'.join(sorted(report)), encoding='utf-8')
 
-def fixed(): return {p.name: p for p in (HERE / 'fixed' / f"L{ASK['level']}").glob('*.opus')}
+def fixed(): return {p.name: p for p in (HERE / 'fixed' / f"L{ASK['level']}{ASK.get('alt') or ''}").glob('*.opus')}
 
 def pack(shards, site):
     lv, v = ASK['level'], ASK['version']; site = Path(site); (site / f'L{lv}').mkdir(parents=True, exist_ok=True); need = rows()
@@ -139,7 +142,9 @@ def pack(shards, site):
     print(f'{len(need)} recordings asked, {len(miss)} missing, {len(report)} not clean'); print('\n'.join(sorted(report)[:400]))
     if len(miss) > len(need) * 0.002: sys.exit('too many recordings are missing')
     if ASK.get('limit'): return                       # a trial
-    idx = site / 'voices.json'; j = json.loads(idx.read_text()) if idx.exists() else {'packs': {}}; old = j['packs'].get(str(lv), {'v': 0, 'parts': []}); now = {}
+    idx = site / 'voices.json'; j = json.loads(idx.read_text()) if idx.exists() else {'packs': {}}
+    if ASK.get('alt'): return second(j, idx, site, new, report)
+    old = j['packs'].get(str(lv), {'v': 0, 'parts': []}); now = {}
     if old['v'] >= v: sys.exit('ask.json: the version must be newer than the published one')
     for part, _ in old['parts']:
         z = zipfile.ZipFile(site / part); now.update((n, z.read(n)) for n in z.namelist())
@@ -154,7 +159,7 @@ def pack(shards, site):
         z.writestr(zipfile.ZipInfo(n, (2026, 1, 1, 0, 0, 0)), every[n])
     if z is not None: close()
     for f in (site / f'L{lv}').glob('*.zip'):
-        if f'L{lv}/{f.name}' not in [p for p, _ in parts]: f.unlink()
+        if f'L{lv}/{f.name}' not in [p for p, _ in parts] + [p for a in j.get('alts', {}).get(str(lv), {}).values() for p, _ in a['parts']]: f.unlink()
     j['packs'][str(lv)] = {'v': v, 'n': len(set(names) & set(every)), 'bytes': sum(b for _, b in parts), 'parts': parts}
     print(f"level {lv}, version {v}: {len(todo)} recordings written, {len(parts)} parts, {sum(b for _, b in parts) / 1048576:.0f} MB, {len(set(names) - set(every))} texts without a recording")
     idx.write_text(json.dumps(j, separators=(',', ':'))); (site / f'L{lv}' / 'report.txt').write_text('\n'.join(sorted(report)), encoding='utf-8')
@@ -164,6 +169,32 @@ def pack(shards, site):
     for i, (name, _, text) in enumerate(pick):
         f = f'L{lv}-{i + 1:02d}.ogg'; (s / f).write_bytes(every[name]); html.append(f'<p dir="ltr">{text}<br><audio controls preload="none" src="samples/{f}"></audio></p>')
     (site / 'index.html').write_text('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>English voices</title><h1>English voices</h1>' + ''.join(html), encoding='utf-8')
+
+def second(j, idx, site, new, report):               # the pack of a second man's voice: the parts of the main pack that hold the woman, then his
+    lv, v, alt = ASK['level'], ASK['version'], ASK['alt']; main = j['packs'][str(lv)]; old = j.setdefault('alts', {}).setdefault(str(lv), {}).get(alt, {'v': 0, 'parts': []}); have = {}; now = {}; parts = []
+    if old['v'] >= v: sys.exit('ask.json: the version must be newer than the published one')
+    for part, size in main['parts']:
+        n = zipfile.ZipFile(site / part).namelist()
+        if any(x.endswith('-f.opus') for x in n): parts.append([part, size]); have.update((x, 1) for x in n if x.endswith('-f.opus'))
+    his = [x for x in old['parts'] if f'/{alt}-v' in x[0]]
+    for part, _ in his:
+        z = zipfile.ZipFile(site / part); now.update((n, z.read(n)) for n in z.namelist())
+    men = [r[0] for r in rows('all') if r[1] == 'm']; change = [n for n in men if n in new and now.get(n) != new[n]]; few = his and sum(len(new[n]) for n in change) < 0.2 * sum(b for _, b in his)
+    every = now | new; todo = change if few else [n for n in men if n in every]; parts += his if few else []; buf = z = None; k = 0
+    def close():
+        nonlocal k
+        z.close(); k += 1; name = f'L{lv}/{alt}-v{v}-{k:02d}.zip'; (site / name).write_bytes(buf.getvalue()); parts.append([name, len(buf.getvalue())])
+    for n in todo:
+        if z is None or buf.tell() > PART:
+            if z is not None: close()
+            buf = io.BytesIO(); z = zipfile.ZipFile(buf, 'w', zipfile.ZIP_STORED)
+        z.writestr(zipfile.ZipInfo(n, (2026, 1, 1, 0, 0, 0)), every[n])
+    if z is not None: close()
+    for f in (site / f'L{lv}').glob(f'{alt}-v*.zip'):
+        if f'L{lv}/{f.name}' not in [p for p, _ in parts]: f.unlink()
+    n = len(have) + len(set(men) & set(every)); j['alts'][str(lv)][alt] = {'v': v, 'n': n, 'bytes': sum(b for _, b in parts), 'parts': parts}
+    print(f"level {lv}, {alt} version {v}: {len(todo)} recordings written, {n} in the pack, {len(parts)} parts, {sum(b for _, b in parts) / 1048576:.0f} MB, {len(set(men) - set(every))} texts without a recording")
+    idx.write_text(json.dumps(j, separators=(',', ':'))); (site / f'L{lv}' / f'report-{alt}.txt').write_text('\n'.join(sorted(report)), encoding='utf-8')
 
 
 if __name__ == '__main__':
