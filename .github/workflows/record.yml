@@ -1,0 +1,57 @@
+# Records the voices asked for in ask.json with Kokoro (free on the runners of a public repository), then publishes them on
+# the branch gh-pages: voices.json, L<level>/v<version>-NN.zip and a small page with samples.
+name: record
+on:
+  push:
+    branches: [main]
+    paths: ['ask.json']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: { group: voices, cancel-in-progress: false }
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: { shards: '${{ steps.p.outputs.shards }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: python3 record.py plan >> "$GITHUB_OUTPUT"
+  record:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix: { shard: '${{ fromJSON(needs.plan.outputs.shards) }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - name: Install
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq espeak-ng ffmpeg > /dev/null
+          pip install -q torch==2.7.1 --index-url https://download.pytorch.org/whl/cpu
+          pip install -q "kokoro>=0.9" "transformers<5" faster-whisper scipy soundfile numpy
+          for i in 1 2 3 4 5; do python -m spacy download en_core_web_sm > /dev/null && break; sleep 20; done
+      - name: Record
+        run: python record.py record --shard ${{ matrix.shard }} --out out
+      - uses: actions/upload-artifact@v4
+        with: { name: 'shard-${{ matrix.shard }}', path: out, retention-days: 3, compression-level: 0 }
+  publish:
+    needs: record
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: shards, pattern: 'shard-*' }
+      - name: Pack
+        run: |
+          git fetch --depth 1 origin gh-pages && git worktree add site FETCH_HEAD || mkdir -p site
+          rm -rf site/.git
+          python3 record.py pack --shards shards --site site
+      - name: Publish on gh-pages, one commit without history (the files are large)
+        run: |
+          cd site && touch .nojekyll && git init -q -b gh-pages && git add -A
+          git -c user.name=voices -c user.email=voices@users.noreply.github.com commit -q -m "voices"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" gh-pages

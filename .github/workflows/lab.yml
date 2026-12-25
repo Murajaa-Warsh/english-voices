@@ -5,7 +5,7 @@ jobs:
   record:
     runs-on: ubuntu-latest
     timeout-minutes: 350
-    strategy: { fail-fast: false, matrix: { k: [0, 1, 2, 3, 4, 5] } }
+    strategy: { fail-fast: false, matrix: { k: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -15,7 +15,9 @@ jobs:
           pip install -q torch==2.7.1 --index-url https://download.pytorch.org/whl/cpu
           pip install -q "kokoro>=0.9" "transformers<5" faster-whisper scipy soundfile numpy
           for i in 1 2 3 4 5; do python -m spacy download en_core_web_sm > /dev/null && break; sleep 20; done
-      - run: python record.py record --shard ${{ matrix.k }} --out out
+      - run: |
+          git fetch --depth 1 origin gh-pages && git worktree add site FETCH_HEAD
+          python third.py ${{ matrix.k }} 13 out
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: 'rec-${{ matrix.k }}', path: out, retention-days: 3, compression-level: 0 }
