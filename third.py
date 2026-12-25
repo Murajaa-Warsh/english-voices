@@ -22,7 +22,7 @@ def path(L, seq):                                     # the log-probability of t
     return max(D[-1], D[-2])
 def seq(t): return [c for _, cs in J.words(t) for c in cs]
 def ear(m, x, text): J.asr = m; return J.heard(x, text)
-def same(d): return [w for w in d if not re.search(r'karim.*>kareem|^an>anne?$|twelve to ten>12|twenty cents>20|one forty>140|>1234566|>624917|one dollar>1|adam's>atoms|putting>pudding', w)]
+def same(d): return [w for w in d if not re.search(r'karim.*>kareem|^an>anne?$|twelve to ten>12|twenty cents>20|one forty>140|>1234566|>624917|one dollar>1|adam.s>atoms|putting>pudding', w)]
 def test(x, text, wrong, full=True):
     j = J.look(x, text); L = J.logits(x); right = path(L, seq(text)); j['margin'] = min([right - path(L, seq(w)) for w in wrong] or [9.0])
     if full: j['med'], j['hm'] = ear(medium, x, text); j['lar'], j['hl'] = ear(large, x, text); j['med'], j['lar'] = same(j['med']), same(j['lar'])
