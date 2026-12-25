@@ -4,6 +4,8 @@
     python record.py record --shard 0 --out out       records one shard: out/<name>.opus
     python record.py pack --shards shards --site site puts the pack of the level in site/: L0/v1-01.zip..., voices.json, samples
 
+fixed/L<level>/<name>.opus: takes chosen by hand after a closer check; they are always used in place of the others.
+
 lists/L<level>.xz: one line per recording, <name> <tab> f|m <tab> text (made by tools/voice_list.cjs --level N).
 """
 import argparse, io, json, lzma, subprocess, sys, time, zipfile
@@ -12,19 +14,17 @@ HERE = Path(__file__).resolve().parent
 ASK = json.loads((HERE / 'ask.json').read_text())
 PART = 5_000_000                                      # about 5 MB for each part of a pack
 SAY = json.loads((HERE / 'say.json').read_text(encoding='utf-8'))   # words and texts that Kokoro says wrongly: how to say them
-AGAIN = set(json.loads((HERE / 'again.json').read_text())) if ASK.get('patch') else set()
+AGAIN = set(json.loads((HERE / 'again.json').read_text()))              # recordings to make again, with those of "what"
 
 def marked(text): return SAY['texts'].get(text, text)
-def touched(r):                                       # the recordings that a patch makes again
-    import re
-    return r[0] in AGAIN or r[2] in SAY['texts'] or re.search(r'\b(' + '|'.join(SAY['words']) + r')\b', r[2], re.I)
 
-def rows():
+def rows(what=None):
     t = lzma.decompress((HERE / 'lists' / f"L{ASK['level']}.xz").read_bytes()).decode('utf-8')
     r = [l.split('\t') for l in t.split('\n') if l.strip()]
-    if ASK.get('patch'): r = [x for x in r if touched(x)]
-    n = ASK.get('limit')                              # a trial takes texts from the whole list
-    return r[::max(1, len(r) // n)][:n] if n else r
+    w = what or ASK.get('what', 'all'); r = [x for x in r if w == 'all' or x[1] == w or x[0] in AGAIN]      # what: all, m, f, or again (only the names of again.json)
+    n = None if what else ASK.get('limit')                              # a trial takes texts from the whole list
+    r = r[::max(1, len(r) // n)][:n] if n else r
+    return sorted(r, key=lambda x: x[1])             # the woman's recordings, then the man's: a new voice changes only its parts
 
 def shard_of(k):                                      # texts of every length in each shard
     r = sorted(rows(), key=lambda x: (len(x[2]), x[0])); return r[k::ASK['shards']]
@@ -44,11 +44,11 @@ def cut(x, toks, n):                                  # the sound from the silen
     words = [t for t in toks if re.search('[A-Za-z0-9]', t[0])]
     if len(words) <= n or words[n][1] is None: return None
     e = np.array([np.sqrt((x[i:i + 240] ** 2).mean()) for i in range(0, len(x) - 240, 240)]); quiet = e < 0.01 * e.max()
-    i = int(words[n][1] * 100); best = None; run = 0
+    i = int(words[n][1] * 100); best = None; run = most = 0       # the longest silence there (the p of "spicy" is a short one)
     for k in range(max(0, i - 60), min(len(quiet), i + 25)):
         if quiet[k]: run += 1
         else:
-            if run >= 6: best = k
+            if run >= 6 and run > most: best = k; most = run
             run = 0
     return None if best is None else x[(best - 5) * 240:]
 
@@ -66,101 +66,103 @@ def opus(wav, dst):
     subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'f32le', '-ar', '24000', '-ac', '1', '-i', '-', '-c:a', 'libopus',
                     '-b:a', ASK['bitrate'], '-application', 'voip', '-map_metadata', '-1', '-f', 'ogg', str(dst)], input=wav.tobytes(), check=True)
 
-def odd(text, secs):                                  # too short or too long for its text: to be heard
-    n = len(text); return secs < 0.12 + n * 0.03 or secs > 1.6 + n * 0.14
+def edges(x, toks, n, m):                             # as cut, and it ends at the silence before the last m words
+    import numpy as np, re
+    words = [t for t in toks if re.search('[A-Za-z0-9]', t[0])]; e = np.array([np.sqrt((x[i:i + 240] ** 2).mean()) for i in range(0, len(x) - 240, 240)]); quiet = e < 0.008 * e.max()
+    a = cut(x, toks, n)
+    if a is None or words[-m][1] is None: return None
+    i = int(words[-m][1] * 100); run = 0
+    for k in range(min(len(quiet) - 1, i + 25), max(0, i - 70), -1):
+        if quiet[k]: run += 1
+        elif run >= 8:
+            y = x[len(x) - len(a):(k + 9) * 240]; return y if len(y) > 2400 else None
+        else: run = 0
 
 def record(k, out):
-    """Each recording is heard again by a speech recogniser (Whisper): when what it hears is far from the text, the text is
-    said again a little differently and the best try is kept; what stays doubtful goes to the report."""
+    """Each recording is judged (judge.py). When a sound is missing or a word is not understood, the text is said again a little
+    differently, until it is clean; the best try is kept, and what is still not clean goes to the report."""
     import numpy as np, re
-    from concurrent.futures import ThreadPoolExecutor
-    from difflib import SequenceMatcher
     from kokoro import KPipeline
-    from faster_whisper import WhisperModel
-    from scipy.signal import resample_poly
-    out = Path(out); out.mkdir(parents=True, exist_ok=True); todo = shard_of(k); pipes = {}; t0 = time.time(); total = 0.0; report = []
-    asr = WhisperModel('small.en' if ASK.get('patch') else 'base.en', device='cpu', compute_type='int8', cpu_threads=4)
-    def pipe(v):
-        if v[0] not in pipes:
-            p = pipes[v[0]] = KPipeline(lang_code=v[0], repo_id='hexgrad/Kokoro-82M')
-            for w, ph in SAY['words'].items():
-                for x in (w, w.capitalize()): p.g2p.lexicon.golds[x] = ph
-            for t in ("Rami's sister and Karim read with Yasmine, Yacine and Rania.", 'Amina catches ninety. I read a lot. Huda is drawing.', *map(marked, list(SAY['texts'])[:4])): print(t, '=>', p.g2p(t)[0], flush=True)
-        return pipes[v[0]]
-    def say(text, voice, speed, lead=None):
+    from judge import Judge, pcm
+    out = Path(out); out.mkdir(parents=True, exist_ok=True); todo = shard_of(k); t0 = time.time(); report = []; again = 0
+    pipe = KPipeline(lang_code='a', repo_id='hexgrad/Kokoro-82M')
+    for w, ph in SAY['words'].items():
+        for x in (w, w.capitalize()): pipe.g2p.lexicon.golds[x] = ph
+    judge = Judge(pipe.g2p, marked)
+    def say(text, voice, speed, lead, tail):
         parts = []; toks = []; off = 0.0
-        for r in pipe(voice)((lead[0] if lead else '') + spoken(marked(text)), voice=voice, speed=speed):
+        for r in pipe((lead[0] if lead else '') + text + (' ' + tail[0] if tail else ''), voice=voice, speed=speed):
             if r.audio is None: continue
             x = r.audio.detach().cpu().numpy()
             for t in r.tokens or []: toks.append((t.text, None if t.start_ts is None else t.start_ts + off))
             off += len(x) / 24000; parts.append(x)
         if not parts: return None
         x = np.concatenate(parts)
-        if lead: x = cut(x, toks, lead[1])
+        if lead: x = edges(x, toks, lead[1], tail[1]) if tail else cut(x, toks, lead[1])
         return None if x is None else tidy(x)
-    plain = lambda t: re.sub(r"[^a-z0-9' ]+", ' ', t.lower().replace('’', "'")).split()
-    def sounds(t, voice): return re.sub(r'[^a-zA-Z\u0250-\u02af\u03b8\u00e6\u00f0\u014b]', '', pipe(voice).g2p(t)[0] or '')
-    def heard(text, wav, voice):                      # 1 = the same words, or words that sound the same (son / sun)
-        seg, _ = asr.transcribe(np.pad(resample_poly(wav, 2, 3).astype('float32'), 4000), language='en', beam_size=1, without_timestamps=True, condition_on_previous_text=False)
-        h = ' '.join(x.text.strip() for x in seg)
-        a, b = plain(text), plain(h)
-        if a == b: return 1.0, h
-        if not b: return 0.0, h
-        r = SequenceMatcher(None, sounds(marked(text), voice), sounds(h, voice), autojunk=False).ratio()
-        if a and a[0] != b[0] and sounds(a[0], voice) != sounds(b[0], voice): r -= 0.1      # another first word: cut badly?
-        return r, h
-    with ThreadPoolExecutor(2) as ex:
-        jobs = []; again = 0
-        for i, (name, who, text) in enumerate(todo, 1):
-            voice = ASK['female'] if who == 'f' else ASK['male']; sp = ASK['speed']; best = None
-            l1, l2 = leads(text); tries = [(l1, sp), (l2, sp), (l1, sp * 0.9), (l2, sp * 1.05), (None, sp)]
-            if name in AGAIN: tries = tries[:4] + [(l, sp * q) for q in (0.84, 0.95, 1.1) for l in (l1, l2, ('Listen. ', 1), ('Please repeat. ', 2))] + tries[4:]
-            for n, (l, v) in enumerate(tries):
-                wav = say(text, voice, v, l)
-                if wav is None: continue
-                secs = len(wav) / 24000; score, h = heard(text, wav, voice)
-                if odd(text, secs): score -= 0.3
-                if best is None or score > best[0] + (0.02 if l else 0.1): best = (score, wav, h, secs)
-                if best[0] >= (0.93 if name in AGAIN else 0.86): break
-                if n == 0: again += 1
-            if best is None: report.append(f'NO SOUND\t{name}\t{text}'); continue
-            score, wav, h, secs = best; total += secs
-            if score < 0.8: report.append(f'{score:.2f}\t{secs:.1f} s\t{name}\t{text}\t=> {h}')
-            jobs.append(ex.submit(opus, wav, out / name))
-            if i % 100 == 0 or i == len(todo): print(f'{i}/{len(todo)}: {total / 60:.0f} min of speech in {(time.time() - t0) / 60:.0f} min, {again} said again, {len(report)} doubtful', flush=True)
-        for j in jobs: j.result()
-    (out / f'report-{k}.txt').write_text('\n'.join(sorted(report)), encoding='utf-8')
+    def score(j): return -j['cost'] + 0.3 * j['mean'] - len(j.get('diff', ()))
+    for i, (name, who, text) in enumerate(todo, 1):
+        voice = ASK['female'] if who == 'f' else ASK['male']; sp = ASK['speed']; m = marked(text); word = text.strip()[-1:] not in '.!?"…'; last = text.split()[-1]
+        l1, l2 = leads(text); l3, l4 = ('Repeat after me: ', 3), ('Please repeat. ', 2); forms = [m + '.', m + '!'] if word else [m]
+        if text in SAY.get('more', {}): forms = SAY['more'][text]
+        elif word and re.search(r"[ptkf]e?s$|t's$", last) and m.endswith(last):        # the s after p, t, k is often lost at the end: said longer
+            forms.append(m[:len(m) - len(last)] + f"[{last}](/{re.sub('[.!?]', '', pipe.g2p(last)[0])}s/).")
+        plan = [(f, l, None, sp * q) for q in (1, 0.93, 0.86) for f in forms for l in (l1, l2, l3, l4)]
+        plan += [(f, l, t, sp * 0.93) for f in forms for l in (l1, l3) for t in (('Again, please.', 2), ('Is it clear?', 3)) if len(text) < 60]; plan += [(f, None, None, sp * q) for f in forms for q in (1, 0.93, 0.86)]
+        plan += [(f, l, None, sp * q) for q in (0.8, 1.06) for f in forms for l in (l1, l3)] if len(text) < 30 else []
+        takes = []; done = None
+        for n, (f, l, t, v) in enumerate(plan):
+            if n == 1: again += 1
+            if len(text) > 120 and n > 14: break
+            wav = say(f, voice, v, l, t)
+            if wav is None or not 0.15 < len(wav) / 24000 < 1.3 + 0.13 * len(text): continue
+            opus(wav, out / 'try.opus'); b = (out / 'try.opus').read_bytes(); x = pcm(b); j = judge.look(x, text); j.update(b=b, x=x, how=f'{f[:30]}|{l and l[0].strip()}|{v:.2f}|{t and t[0]}', secs=len(wav) / 24000); takes.append(j)
+            if not j['weak']:
+                j['diff'], j['h'] = judge.heard(x, text)
+                if not j['diff']: done = j; break
+        if done is None and takes:
+            for j in sorted(takes, key=lambda j: -score(j))[:5]:
+                if 'diff' not in j: j['diff'], j['h'] = judge.heard(j['x'], text)
+            done = max((j for j in takes if 'diff' in j), key=score)
+            report.append(f"{score(done):.2f}\t{name}\t{text}\t{' '.join(done['weak'])}\t{' '.join(done['diff'])}\t{done['how']}"); print('NOT CLEAN\t' + report[-1], flush=True)
+        if done is None: report.append(f'NO SOUND\t{name}\t{text}'); print(report[-1], flush=True); continue
+        (out / name).write_bytes(done['b'])
+        if i % 25 == 0 or i == len(todo): print(f'{i}/{len(todo)} in {(time.time() - t0) / 60:.0f} min, {again} said again, {len(report)} not clean', flush=True)
+    (out / 'try.opus').unlink(missing_ok=True); (out / f'report-{k}.txt').write_text('\n'.join(sorted(report)), encoding='utf-8')
+
+def fixed(): return {p.name: p for p in (HERE / 'fixed' / f"L{ASK['level']}").glob('*.opus')}
 
 def pack(shards, site):
-    lv, v = ASK['level'], ASK['version']; site = Path(site); need = rows()
-    files = {p.name: p for p in Path(shards).rglob('*.opus')}; miss = [r for r in need if r[0] not in files]
-    report = [l for p in Path(shards).rglob('report-*.txt') for l in p.read_text(encoding='utf-8').split('\n') if l]
-    print(f'{len(need)} recordings asked, {len(miss)} missing, {len(report)} doubtful'); print('\n'.join(sorted(report)[:400]))
+    lv, v = ASK['level'], ASK['version']; site = Path(site); (site / f'L{lv}').mkdir(parents=True, exist_ok=True); need = rows()
+    new = {p.name: p.read_bytes() for p in Path(shards).rglob('*.opus')} | {n: p.read_bytes() for n, p in fixed().items()}
+    report = [l for p in Path(shards).rglob('report-*.txt') for l in p.read_text(encoding='utf-8').split('\n') if l]; miss = [r for r in need if r[0] not in new]
+    print(f'{len(need)} recordings asked, {len(miss)} missing, {len(report)} not clean'); print('\n'.join(sorted(report)[:400]))
     if len(miss) > len(need) * 0.002: sys.exit('too many recordings are missing')
-    if not ASK.get('limit'):                          # a trial (limit > 0) only makes samples
-        d = site / f'L{lv}'; d.mkdir(parents=True, exist_ok=True)
-        idx = site / 'voices.json'; j = json.loads(idx.read_text()) if idx.exists() else {'packs': {}}
-        parts = list(j['packs'][str(lv)]['parts']) if ASK.get('patch') else []; first = len(parts); buf = None; z = None
-        for old in d.glob('*.zip'):
-            if f'L{lv}/{old.name}' not in [p for p, _ in parts]: old.unlink()
-        def close():
-            z.close(); name = f'L{lv}/v{v}-{len(parts) - first + 1:02d}.zip'; (site / name).write_bytes(buf.getvalue()); parts.append([name, len(buf.getvalue())])
-        for name, _, _ in need:                           # in the order of the list
-            if name not in files: continue
-            if z is None or buf.tell() > PART:
-                if z is not None: close()
-                buf = io.BytesIO(); z = zipfile.ZipFile(buf, 'w', zipfile.ZIP_STORED)
-            z.write(files[name], name)
-        close()
-        names = {n for p, _ in parts for n in zipfile.ZipFile(site / p).namelist()}
-        j['packs'][str(lv)] = {'v': v, 'n': len(names), 'bytes': sum(b for _, b in parts), 'parts': parts}
-        print(f"level {lv}: {len(parts)} parts, {sum(b for _, b in parts) / 1048576:.0f} MB")
-        idx.write_text(json.dumps(j, separators=(',', ':'))); (site / f'L{lv}' / 'report.txt').write_text('\n'.join(report), encoding='utf-8')
+    if ASK.get('limit'): return                       # a trial
+    idx = site / 'voices.json'; j = json.loads(idx.read_text()) if idx.exists() else {'packs': {}}; old = j['packs'].get(str(lv), {'v': 0, 'parts': []}); now = {}
+    if old['v'] >= v: sys.exit('ask.json: the version must be newer than the published one')
+    for part, _ in old['parts']:
+        z = zipfile.ZipFile(site / part); now.update((n, z.read(n)) for n in z.namelist())
+    names = [r[0] for r in rows('all')]; change = [n for n in names if n in new and now.get(n) != new[n]]; few = old['parts'] and sum(len(new[n]) for n in change) < 0.2 * sum(b for _, b in old['parts'])
+    parts = list(old['parts']) if few else []; first = len(parts); every = now | new; todo = change if few else [n for n in names if n in every]; who = {r[0]: r[1] for r in rows('all')}; buf = z = None; last = ''
+    def close():
+        z.close(); name = f'L{lv}/v{v}-{len(parts) - first + 1:02d}.zip'; (site / name).write_bytes(buf.getvalue()); parts.append([name, len(buf.getvalue())])
+    for n in todo:
+        if z is None or buf.tell() > PART or (not few and who[n] != last):
+            if z is not None: close()
+            buf = io.BytesIO(); z = zipfile.ZipFile(buf, 'w', zipfile.ZIP_STORED); last = who[n]
+        z.writestr(zipfile.ZipInfo(n, (2026, 1, 1, 0, 0, 0)), every[n])
+    if z is not None: close()
+    for f in (site / f'L{lv}').glob('*.zip'):
+        if f'L{lv}/{f.name}' not in [p for p, _ in parts]: f.unlink()
+    j['packs'][str(lv)] = {'v': v, 'n': len(set(names) & set(every)), 'bytes': sum(b for _, b in parts), 'parts': parts}
+    print(f"level {lv}, version {v}: {len(todo)} recordings written, {len(parts)} parts, {sum(b for _, b in parts) / 1048576:.0f} MB, {len(set(names) - set(every))} texts without a recording")
+    idx.write_text(json.dumps(j, separators=(',', ':'))); (site / f'L{lv}' / 'report.txt').write_text('\n'.join(sorted(report)), encoding='utf-8')
     s = site / 'samples'; s.mkdir(parents=True, exist_ok=True); html = []
-    for old in s.glob(f'L{lv}-*'): old.unlink()
-    pick = [r for w in 'fm' for r in ([x for x in need if x[1] == w and len(x[2]) < 9][:3] + [x for x in need if x[1] == w and 35 < len(x[2]) < 90][:4]) if r[0] in files]
-    for i, (name, who, text) in enumerate(pick):
-        f = f'L{lv}-{i + 1:02d}.ogg'; (s / f).write_bytes(files[name].read_bytes()); html.append(f'<p dir="ltr">{text}<br><audio controls preload="none" src="samples/{f}"></audio></p>')
+    for f in s.glob(f'L{lv}-*'): f.unlink()
+    al = rows('all'); pick = [r for w in 'fm' for r in ([x for x in al if x[1] == w and len(x[2]) < 9][:3] + [x for x in al if x[1] == w and 35 < len(x[2]) < 90][:4]) if r[0] in every]
+    for i, (name, _, text) in enumerate(pick):
+        f = f'L{lv}-{i + 1:02d}.ogg'; (s / f).write_bytes(every[name]); html.append(f'<p dir="ltr">{text}<br><audio controls preload="none" src="samples/{f}"></audio></p>')
     (site / 'index.html').write_text('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>English voices</title><h1>English voices</h1>' + ''.join(html), encoding='utf-8')
 
 
