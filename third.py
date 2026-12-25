@@ -12,7 +12,7 @@ P = KPipeline(lang_code='a', repo_id='hexgrad/Kokoro-82M')
 for w, ph in SAY['words'].items():
     for x in (w, w.capitalize()): P.g2p.lexicon.golds[x] = ph
 J = Judge(P.g2p, marked); medium = J.asr; large = WhisperModel('large-v3', device='cpu', compute_type='int8', cpu_threads=4)
-site = json.loads(Path('site/voices.json').read_text())['packs']['0']; Z = {}
+site = json.loads(Path('site/voices.json').read_text())['alts']['0']['m2']; Z = {}
 for p, _ in site['parts']:
     z = zipfile.ZipFile('site/' + p); Z.update((n, z) for n in z.namelist())
 def path(L, seq):                                     # the log-probability of these sounds (the best path)
@@ -22,7 +22,7 @@ def path(L, seq):                                     # the log-probability of t
     return max(D[-1], D[-2])
 def seq(t): return [c for _, cs in J.words(t) for c in cs]
 def ear(m, x, text): J.asr = m; return J.heard(x, text)
-def same(d): return [w for w in d if not re.search(r'karim.*>kareem|^an>anne?$|twelve to ten>12|twenty cents>20|one forty>140|>1234566|>624917|one dollar>1|adam.s>atoms|putting>pudding', w)]
+def same(d): return [w for w in d if not re.search(r'karim.*>kareem|rania.*>ranya|^an>anne?$|twelve to ten>12|twenty cents>20|one forty>140|>1234566|>624917|one dollar>1|adam.s>atoms|putting>pudding', w)]
 def test(x, text, wrong, full=True):
     j = J.look(x, text); L = J.logits(x); right = path(L, seq(text)); j['margin'] = min([right - path(L, seq(w)) for w in wrong] or [9.0])
     if full: j['med'], j['hm'] = ear(medium, x, text); j['lar'], j['hl'] = ear(large, x, text); j['med'], j['lar'] = same(j['med']), same(j['lar'])
@@ -42,7 +42,7 @@ for l in [l.rstrip('\n').split('\t') for l in open('left.tsv', encoding='utf8')]
     n, text, weak, diff = l; who = W[n][1]; t0 = time.time(); wrong = []; doubt = {w.split(':')[0] for w in weak.split() if ':' in w}
     for u, v in re.findall(r"((?:[^\s>]+ ?)+)>((?:[^\s>]+(?: (?![^>]*>))?)+)", diff) if diff.count('>') == 1 else [x.split('>') for x in diff.split() if '>' in x]:
         u, v = u.strip(), v.strip(); y = re.sub(r'\b' + re.escape(u) + r'\b', v, text, count=1, flags=re.I)
-        if u and v and y != text and not re.search(r'\d|kareem|anne|atoms|pudding', v): wrong.append(y); doubt.add(u.split()[0])
+        if u and v and y != text and not re.search(r'\d|kareem|ranya|anne|atoms|pudding', v): wrong.append(y); doubt.add(u.split()[0])
     for w in list(doubt):                             # a lost s: the same text without it
         if re.search(r'[a-z]s$', w.lower()) and w.lower() not in ('this',): wrong.append(re.sub(r'\b' + re.escape(w) + r'\b', w[:-1], text, count=1))
     now = test(pcm(Z[n].read(n)), text, wrong); print(f"\n### {text} ({who}) {n} [{weak} {diff}] wrong: {wrong}\nNOW  {show(now)}", flush=True)
