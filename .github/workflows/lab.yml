@@ -5,7 +5,7 @@ jobs:
   record:
     runs-on: ubuntu-latest
     timeout-minutes: 350
-    strategy: { fail-fast: false, matrix: { k: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] } }
+    strategy: { fail-fast: false, matrix: { k: [0, 1, 2, 3, 4, 5, 6, 7, 8] } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -17,7 +17,7 @@ jobs:
           for i in 1 2 3 4 5; do python -m spacy download en_core_web_sm > /dev/null && break; sleep 20; done
       - run: |
           git fetch --depth 1 origin gh-pages && git worktree add site FETCH_HEAD
-          python third.py ${{ matrix.k }} 13 out
+          python third.py ${{ matrix.k }} 9 out
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: 'rec-${{ matrix.k }}', path: out, retention-days: 3, compression-level: 0 }
@@ -29,6 +29,6 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { path: takes, pattern: 'rec-*', merge-multiple: true }
       - run: |
-          cd takes && rm -f try.opus && ls | wc -l && git init -q -b lab-af_heart && git add -A
+          cd takes && rm -f try.opus && ls | wc -l && git init -q -b lab-am_michael && git add -A
           git -c user.name=voices -c user.email=voices@users.noreply.github.com commit -q -m "recordings"
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" lab-af_heart
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" lab-am_michael
